@@ -15105,9 +15105,9 @@ function draw(){const el=$$('pp');if(!el)return;let h=`<div style="padding:10px"
   else if(st.v==='contact'){const c=st.c,g=c.g,w=g==='Worker'||g==='Contractor',mode=c.mode||'job',th=document.documentElement.getAttribute('data-theme')||'light';
     const F=(id,l,val,t)=>`<div class="ct-field"><span>${l}</span><input id="c_${id}" type="${t||'text'}" value="${E(val)}"></div>`,SEL=(id,tb,val,k)=>s35_selectHtml('c_'+id,tb,val||'',k,false);
     const items=c.id?[['📞 Call',"PP.act('call')"],['💬 Message',"PP.act('sms')"],['🟢 WhatsApp',"PP.act('wa')"],['✉️ Email',"PP.act('mail')"],['🗑️ Delete','PP.delC()']]:[];
-    h=`<div class="ct-page" data-ct-theme="${th}" style="padding:10px"><div class="section" style="position:relative;padding-right:110px;min-height:56px"><h1 class="ct-h1">${E(c.id?(c.first_name||c.name):'New contact')}</h1><p class="ct-sub">${c.id?g:'New '+g.toLowerCase()}</p><div style="position:absolute;right:0;top:0"><button type="button" class="btn primary" onclick="PP.saveC()">💾 Save</button></div></div>
+    h=`<div class="ct-page" data-ct-theme="${th}" style="padding:10px"><div class="section" style="position:relative;padding-right:110px;min-height:56px"><h1 class="ct-h1">${E(c.id?(g==='Supplier'?c.name:c.first_name||c.name):'New contact')}</h1><p class="ct-sub">${c.id?g:'New '+g.toLowerCase()}</p><div style="position:absolute;right:0;top:0"><button type="button" class="btn primary" onclick="PP.saveC()">💾 Save</button></div></div>
     <div class="card ct-card">${c.id?'':`<div class="ct-field"><span>Group</span><select id="c_g" onchange="PP.rc()">${opt((st.forJob?['Worker','Contractor']:['Customer','Supplier','Worker','Contractor']).map(x=>[x,x]),g)}</select></div>`}
-    <div class="ct-row2">${F('first_name','First Name',c.first_name)}${F('last_name','Second Name',c.last_name)}</div>
+    ${g==='Supplier'?F('name','Company Name',c.name):`<div class="ct-row2">${F('first_name','First Name',c.first_name)}${F('last_name','Second Name',c.last_name)}</div>`}
     <div class="ct-row2">${F('phone','Phone Number',c.phone,'tel')}${F('email','Email Address',c.email,'email')}</div>
     ${F('street','Street Address',c.street)}
     <div class="ct-row2"><div class="ct-field"><span>Location</span>${SEL('location','location_library',c.location,'location')}</div><div class="ct-field"><span>City</span>${SEL('city','city_library',c.city,'city')}</div></div>
@@ -15174,7 +15174,7 @@ window.PP={
   newC(g){if(!$$('pp')){st={v:'contacts',g:'',q:'',f:{}};ensure()}st.v='contact';st.c={g:g||st.g||'Customer'};if(DEF[st.c.g])st.c.mode=DEF[st.c.g];draw()},
   pick(g,id){if(g==='Customer'){$$('pp').remove();app._fromContacts=id;return go('customer',{id})}
     const r=g==='Supplier'?DB.get('suppliers',id):DB.get('pay_people',id),nm=String(r.name||'').split(' ');st.v='contact';st.c={first_name:nm[0],last_name:nm.slice(1).join(' '),...r,g,id};draw()},
-  readC(){const c=st.c;['g','first_name','last_name','phone','email','street','location','city','contact_person','trade','mode','rate','pct','notes'].forEach(k=>{const x=v('c_'+k);if(x!==undefined)c[k]=x});return c},
+  readC(){const c=st.c;['g','name','first_name','last_name','phone','email','street','location','city','contact_person','trade','mode','rate','pct','notes'].forEach(k=>{const x=v('c_'+k);if(x!==undefined)c[k]=x});return c},
   rc(){const c=st.c,old=c.g;this.readC();if(c.g!==old&&DEF[c.g])c.mode=DEF[c.g];draw()},
   act(k){const c=this.readC(),p=String(c.phone||'').trim();if(k==='mail'){if(!c.email)return toast('No email address saved','bad');location.href='mailto:'+c.email;return}
     if(!p)return toast('No phone number saved','bad');if(k==='call')location.href='tel:'+p.replace(/[^\d+]/g,'');else if(k==='sms')location.href='sms:'+p.replace(/[^\d+]/g,'');
@@ -15182,9 +15182,9 @@ window.PP={
   delC(){const c=st.c;if(c.g==='Supplier'){if(DB.all('purchase_orders').some(p=>p.supplier_id===c.id))return toast('Linked purchase orders exist','bad');if(!confirm('Delete this supplier?'))return;DB.data.suppliers=DB.all('suppliers').filter(x=>x.id!==c.id)}
     else{if(A('pay_deals').some(d=>d.person_id===c.id))return toast('This person is on a job. Remove them there first.','bad');if(!confirm('Delete this contact?'))return;DB.data.pay_people=A('pay_people').filter(x=>x.id!==c.id)}
     DB.save();st.v='contacts';draw()},
-  saveC(){const c=this.readC(),name=((c.first_name||'')+' '+(c.last_name||'')).trim();if(!c.first_name)return toast('First name is required','bad');
+  saveC(){const c=this.readC(),sup=c.g==='Supplier',name=(sup?String(c.name||''):(c.first_name||'')+' '+(c.last_name||'')).trim();if(sup?!name:!c.first_name)return toast(sup?'Company name is required':'First name is required','bad');
     if(c.g==='Customer'&&!c.phone)return toast('Phone number is required','bad');if(c.g==='Customer'&&typeof s35_validEmail==='function'&&!s35_validEmail(c.email||''))return toast('Enter a valid email address','bad');
-    const base={first_name:c.first_name,last_name:c.last_name||'',name,phone:c.phone||'',email:c.email||'',street:c.street||'',location:c.location||'',city:c.city||'',notes:c.notes||''};
+    const base={first_name:sup?name:c.first_name,last_name:sup?'':c.last_name||'',name,phone:c.phone||'',email:c.email||'',street:c.street||'',location:c.location||'',city:c.city||'',notes:c.notes||''};
     base.address=typeof s35_buildAddress==='function'?s35_buildAddress(base.street,base.location,base.city):base.street;
     const t=c.g==='Customer'?'customers':c.g==='Supplier'?'suppliers':'pay_people';
     const rec=c.g==='Supplier'?{...base,contact_person:c.contact_person||''}:t==='pay_people'?{...base,type:c.g==='Worker'?'worker':'sub',trade:c.trade||'',mode:c.mode||'job',rate:N(c.rate),pct:N(c.pct)}:base;
